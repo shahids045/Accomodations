@@ -10,6 +10,222 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ============================================================================
+// ENUMS - System Wide
+// ============================================================================
+
+enum BookingType {
+  STANDARD
+  FAM_TRIP
+  VIP
+  EMERGENCY
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  FAILED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  AWAITING_REVISION
+}
+
+enum PropertyType {
+  HOTEL
+  APARTMENT
+  VILLA
+  RESORT
+  CLUBHOUSE
+}
+
+enum PropertyStatus {
+  ACTIVE
+  MAINTENANCE
+  DECOMMISSIONED
+}
+
+enum RoomType {
+  SINGLE
+  DOUBLE
+  SUITE
+  DELUXE
+  STANDARD
+  PENTHOUSE
+}
+
+enum WorkOrderCategory {
+  PLUMBING
+  ELECTRICAL
+  HVAC
+  CLEANING
+  FURNITURE
+  GENERAL
+}
+
+enum WorkOrderPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum WorkOrderStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum MaintenanceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  ANNUAL
+}
+
+enum IncidentType {
+  THEFT
+  DAMAGE
+  UNAUTHORIZED_ACCESS
+  SAFETY_HAZARD
+  DISTURBANCE
+  OTHER
+}
+
+enum SeverityLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AccessLevel {
+  GUEST
+  STAFF
+  MANAGER
+  ADMIN
+  MAINTENANCE
+}
+
+enum AccessMethod {
+  CARD
+  BIOMETRIC
+  PIN
+  MANUAL
+}
+
+enum MessageType {
+  DIRECT
+  BROADCAST
+  SYSTEM
+}
+
+enum ChannelType {
+  PROPERTY
+  DEPARTMENT
+  GENERAL
+}
+
+enum NotificationType {
+  BOOKING_CONFIRMATION
+  BOOKING_CANCELLATION
+  PAYMENT_RECEIVED
+  MAINTENANCE_UPDATE
+  SECURITY_ALERT
+  SYSTEM_ANNOUNCEMENT
+  TASK_ASSIGNMENT
+  REMINDER
+  OTHER
+}
+
+enum ReportFormat {
+  PDF
+  EXCEL
+  CSV
+}
+
+enum AmenityType {
+  GYM
+  POOL
+  SPA
+  RESTAURANT
+  CONFERENCE_ROOM
+  LOUNGE
+  PARKING
+  LAUNDRY
+}
+
+enum ComplianceStatus {
+  PASS
+  FAIL
+  PARTIAL
+  EXEMPTED
+}
+
+enum IntegrationType {
+  HCM
+  PAYROLL
+  CMMS
+  SSO
+  CALENDAR
+  CHAT
+}
+
+enum IntegrationDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum IntegrationStatus {
+  SUCCESS
+  FAILURE
+  PARTIAL
+}
+
+enum MembershipType {
+  GOLD
+  SILVER
+  BRONZE
+  STANDARD
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  EXPIRED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  SENT
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum TemplateType {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+}
+
+// ============================================================================
+// M0: Core Authentication Models
+// ============================================================================
+
 model User {
   id            String    @id @default(cuid())
   name          String?
@@ -17,17 +233,43 @@ model User {
   emailVerified DateTime?
   image         String?
   password      String?
-  role          String    @default("user")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   // Relations
-  accounts   Account[]
-  sessions   Session[]
-  properties Property[]
-  bookings   Booking[]
-  reviews    Review[]
-  payments   Payment[]
+  accounts                Account[]
+  sessions                Session[]
+  properties              Property[]
+  bookings                Booking[]
+  reviews                 Review[]
+  payments                Payment[]
+  employeeProfile         EmployeeProfile?
+  guestProfile            GuestProfile?
+  notifications           Notification[]
+  bookingApprovals        BookingApproval[]
+  workOrders              WorkOrder[] @relation("reportedBy")
+  assignedWorkOrders      WorkOrder[] @relation("assignedTo")
+  propertyDocuments       PropertyDocument[]
+  propertyInspections     PropertyInspection[]
+  maintenanceSchedules    MaintenanceSchedule[]
+  accessLogs              AccessLog[]
+  securityIncidents       SecurityIncident[] @relation("reportedBy")
+  accessPermissions       AccessPermission[]
+  messages                Message[] @relation("sender")
+  receivedMessages        Message[] @relation("recipient")
+  templates               Template[]
+  reports                 Report[]
+  dashboards              Dashboard[]
+  auditLogs               AuditLog[]
+  amenityBookings         AmenityBooking[]
+  clubhouseMemberships    ClubhouseMembership[]
+  complianceChecks        ComplianceCheck[]
+  policyDocuments         PolicyDocument[]
+  integrationConfigs      IntegrationConfig[]
+  systemConfigs           SystemConfig[]
+  userRoles               UserRole[]
+  grantedAccessPermissions AccessPermission[] @relation("grantedBy")
+  grantedUserRoles        UserRole[] @relation("grantedBy")
 
   @@index([email])
 }
@@ -66,72 +308,105 @@ model Session {
 }
 
 model Property {
-  id          String   @id @default(cuid())
-  name        String
-  description String   @db.Text
-  address     String
-  city        String
-  country     String
-  latitude    Float?
-  longitude   Float?
-  rating      Float    @default(0)
-  images      String[] @default([])
-  amenities   String[] @default([])
-  ownerId     String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                       String   @id @default(cuid())
+  name                     String
+  description              String   @db.Text
+  address                  String
+  city                     String
+  country                  String
+  latitude                 Float?
+  longitude                Float?
+  rating                   Float    @default(0)
+  images                   String[] @default([])
+  propertyType             PropertyType @default(HOTEL)
+  status                   PropertyStatus @default(ACTIVE)
+  ownerId                  String
+  managerId                String?
+  contractDetails          Json?
+  complianceCertifications Json?
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
 
   // Relations
-  owner    User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  rooms    Room[]
-  bookings Booking[]
-  reviews  Review[]
+  owner                User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  manager              User?                 @relation(fields: [managerId], references: [id], onDelete: SetNull)
+  rooms                Room[]
+  bookings             Booking[]
+  reviews              Review[]
+  documents            PropertyDocument[]
+  roomInventories      RoomInventory[]
+  inspections          PropertyInspection[]
+  waitlistEntries      WaitlistEntry[]
+  workOrders           WorkOrder[]
+  maintenanceSchedules MaintenanceSchedule[]
+  assets               Asset[]
+  accessLogs           AccessLog[]
+  securityIncidents    SecurityIncident[]
+  accessPermissions    AccessPermission[]
+  amenities            Amenity[]
+  complianceChecks     ComplianceCheck[]
 
   @@index([ownerId])
   @@index([city])
+  @@index([status])
 }
 
 model Room {
-  id          String   @id @default(cuid())
-  propertyId  String
-  name        String
-  type        String
-  price       Float
-  capacity    Int
-  available   Boolean  @default(true)
-  amenities   String[] @default([])
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                 String   @id @default(cuid())
+  propertyId         String
+  name               String
+  type               RoomType @default(STANDARD)
+  price              Float
+  capacity           Int
+  available          Boolean  @default(true)
+  amenities          String[] @default([])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   // Relations
-  property Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  bookings Booking[]
+  property           Property              @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  bookings           Booking[]
+  inventories        RoomInventory[]
+  workOrders         WorkOrder[]
+  maintenanceSchedules MaintenanceSchedule[]
+  assets             Asset[]
 
   @@index([propertyId])
+  @@index([type])
 }
 
 model Booking {
-  id         String   @id @default(cuid())
-  userId     String
-  roomId     String
-  propertyId String
-  checkIn    DateTime
-  checkOut   DateTime
-  status     String   @default("PENDING")
-  totalPrice Float
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  userId               String
+  roomId               String
+  propertyId           String
+  checkIn              DateTime
+  checkOut             DateTime
+  status               BookingStatus @default(PENDING)
+  bookingType          BookingType   @default(STANDARD)
+  approvalStatus       ApprovalStatus @default(PENDING)
+  priority             Int           @default(0)
+  totalPrice           Float
+  specialRequests      String?
+  cancellationReason   String?
+  cancellationDate     DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
 
   // Relations
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  room    Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room     Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
   property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   payments Payment[]
+  approvals BookingApproval[]
+  invoice   Invoice?
 
   @@index([userId])
   @@index([roomId])
   @@index([propertyId])
   @@index([status])
+  @@index([approvalStatus])
+  @@index([bookingType])
 }
 
 model Review {
@@ -152,19 +427,835 @@ model Review {
 }
 
 model Payment {
-  id            String   @id @default(cuid())
-  bookingId     String
-  amount        Float
-  currency      String   @default("USD")
-  status        String   @default("PENDING")
-  method        String
-  transactionId String   @unique
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id                   String   @id @default(cuid())
+  bookingId            String
+  amount               Float
+  currency             String   @default("USD")
+  status               String   @default("PENDING")
+  method               String
+  transactionId        String   @unique
+  invoiceNumber        String?
+  taxAmount            Float    @default(0)
+  discountAmount       Float    @default(0)
+  refundAmount         Float    @default(0)
+  refundReason         String?
+  reconciliationStatus String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
   // Relations
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([bookingId])
   @@index([status])
+  @@index([transactionId])
+}
+
+// ============================================================================
+// M1: Accommodation Booking & Management (Enhanced)
+// ============================================================================
+
+model BookingApproval {
+  id         String           @id @default(cuid())
+  bookingId  String
+  approverId String
+  status     ApprovalStatus   @default(PENDING)
+  comments   String?
+  level      Int              @default(1) // 1-3 approval levels
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  // Relations
+  booking   Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  approver  User    @relation(fields: [approverId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, level])
+  @@index([bookingId])
+  @@index([approverId])
+  @@index([status])
+}
+
+model WaitlistEntry {
+  id                 String   @id @default(cuid())
+  userId             String
+  propertyId         String
+  roomTypePreference String?
+  checkInDesired     DateTime
+  checkOutDesired    DateTime
+  priority           Int      @default(0)
+  status             String   @default("ACTIVE")
+  notifiedAt         DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  // Relations
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([propertyId])
+  @@index([status])
+}
+
+model EligibilityRule {
+  id                 String   @id @default(cuid())
+  name               String   @unique
+  description        String?
+  criteria           Json?
+  gradeLevel         String?
+  yearsOfService     Int?
+  department         String?
+  maxNightsPerYear   Int?
+  maxNightsPerBooking Int?
+  blackoutDates      Json?
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+// ============================================================================
+// M2: Guest & Employee Portal
+// ============================================================================
+
+model EmployeeProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  employeeId      String   @unique
+  department      String
+  gradeLevel      String
+  yearsOfService  Int
+  entitlementBalance Float
+  entitlementUsed Float   @default(0)
+  managerId       String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  manager User?  @relation("managerRelation", fields: [managerId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([employeeId])
+  @@index([department])
+  @@index([isActive])
+}
+
+model GuestProfile {
+  id                   String   @id @default(cuid())
+  userId               String   @unique
+  preferences          Json?
+  dietaryRequirements  String?
+  accessibilityNeeds   String?
+  loyaltyPoints        Int      @default(0)
+  visitHistory         Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String           @db.Text
+  isRead    Boolean          @default(false)
+  actionUrl String?
+  metadata  Json?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+// ============================================================================
+// M3: Property & Room Management (Enhanced)
+// ============================================================================
+
+model PropertyDocument {
+  id         String    @id @default(cuid())
+  propertyId String
+  name       String
+  type       String
+  fileUrl    String    @db.Text
+  uploadedBy String
+  expiryDate DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  // Relations
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  uploader User    @relation(fields: [uploadedBy], references: [id], onDelete: Restrict)
+
+  @@index([propertyId])
+  @@index([uploadedBy])
+  @@index([type])
+}
+
+model RoomInventory {
+  id         String   @id @default(cuid())
+  roomId     String
+  date       DateTime @db.Date
+  isAvailable Boolean  @default(true)
+  isBlocked  Boolean  @default(false)
+  blockReason String?
+  price      Float?   // Override base room price
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, date])
+  @@index([roomId])
+  @@index([date])
+}
+
+model PropertyInspection {
+  id             String    @id @default(cuid())
+  propertyId     String
+  inspectorId    String
+  inspectionDate DateTime
+  type           String    // ROUTINE, CHECKIN, CHECKOUT, ANNUAL
+  findings       Json?
+  overallRating  Float?
+  status         String    @default("PENDING")
+  photos         String[]  @default([])
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relations
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  inspector  User     @relation(fields: [inspectorId], references: [id], onDelete: Restrict)
+
+  @@index([propertyId])
+  @@index([inspectorId])
+  @@index([status])
+}
+
+// ============================================================================
+// M4: Financial Management (Enhanced)
+// ============================================================================
+
+model Budget {
+  id              String   @id @default(cuid())
+  departmentId    String
+  fiscalYear      Int
+  totalBudget     Float
+  allocatedBudget Float
+  spentBudget     Float    @default(0)
+  currency        String   @default("USD")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([departmentId, fiscalYear])
+  @@index([departmentId])
+  @@index([fiscalYear])
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  bookingId     String
+  invoiceNumber String        @unique
+  lineItems     Json
+  subtotal      Float
+  taxAmount     Float         @default(0)
+  totalAmount   Float
+  dueDate       DateTime
+  paidDate      DateTime?
+  status        InvoiceStatus @default(DRAFT)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  // Relations
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([invoiceNumber])
+  @@index([status])
+  @@index([dueDate])
+}
+
+model CostCenter {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  name       String
+  department String
+  managerId  String?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  manager User? @relation(fields: [managerId], references: [id], onDelete: SetNull)
+
+  @@index([code])
+  @@index([department])
+  @@index([isActive])
+}
+
+// ============================================================================
+// M5: Maintenance & Facilities
+// ============================================================================
+
+model WorkOrder {
+  id            String             @id @default(cuid())
+  propertyId    String
+  roomId        String?
+  reportedById  String
+  assignedToId  String?
+  title         String
+  description   String             @db.Text
+  category      WorkOrderCategory
+  priority      WorkOrderPriority  @default(MEDIUM)
+  status        WorkOrderStatus    @default(OPEN)
+  estimatedCost Float?
+  actualCost    Float?
+  scheduledDate DateTime?
+  completedDate DateTime?
+  photos        String[]           @default([])
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  // Relations
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  room        Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  reportedBy  User     @relation("reportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+  assignedTo  User?    @relation("assignedTo", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId])
+  @@index([roomId])
+  @@index([reportedById])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([priority])
+}
+
+model MaintenanceSchedule {
+  id           String                @id @default(cuid())
+  propertyId   String
+  roomId       String?
+  taskName     String
+  frequency    MaintenanceFrequency
+  lastCompleted DateTime?
+  nextDue      DateTime
+  assignedTeam String?
+  isActive     Boolean               @default(true)
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+
+  // Relations
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  room     Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId])
+  @@index([roomId])
+  @@index([isActive])
+  @@index([nextDue])
+}
+
+model Asset {
+  id             String   @id @default(cuid())
+  propertyId     String
+  roomId         String?
+  name           String
+  category       String
+  serialNumber   String?
+  purchaseDate   DateTime?
+  warrantyExpiry DateTime?
+  condition      String?
+  lastInspection DateTime?
+  value          Float?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relations
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  room     Room?    @relation(fields: [roomId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId])
+  @@index([roomId])
+  @@index([category])
+}
+
+// ============================================================================
+// M6: Security & Access Control
+// ============================================================================
+
+model AccessLog {
+  id            String       @id @default(cuid())
+  userId        String
+  propertyId    String
+  accessPoint   String
+  accessType    String       // ENTRY/EXIT
+  method        AccessMethod
+  timestamp     DateTime     @default(now())
+  isAuthorized  Boolean      @default(true)
+  denialReason  String?
+  createdAt     DateTime     @default(now())
+
+  // Relations
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([propertyId])
+  @@index([timestamp])
+  @@index([isAuthorized])
+}
+
+model SecurityIncident {
+  id           String        @id @default(cuid())
+  propertyId   String
+  reportedById String
+  type         IncidentType
+  severity     SeverityLevel @default(MEDIUM)
+  description  String        @db.Text
+  location     String?
+  witnesses    Json?
+  actionsTaken String?
+  status       String        @default("OPEN")
+  resolvedAt   DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  // Relations
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  reportedBy User     @relation("reportedBy", fields: [reportedById], references: [id], onDelete: Restrict)
+
+  @@index([propertyId])
+  @@index([reportedById])
+  @@index([status])
+  @@index([severity])
+}
+
+model AccessPermission {
+  id        String      @id @default(cuid())
+  userId    String
+  propertyId String
+  accessLevel AccessLevel
+  validFrom DateTime
+  validTo   DateTime?
+  isActive  Boolean     @default(true)
+  grantedBy String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  // Relations
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property  Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  grantedByUser User @relation("grantedBy", fields: [grantedBy], references: [id], onDelete: Restrict)
+
+  @@unique([userId, propertyId])
+  @@index([userId])
+  @@index([propertyId])
+  @@index([isActive])
+}
+
+// ============================================================================
+// M7: Communications Hub
+// ============================================================================
+
+model Message {
+  id             String      @id @default(cuid())
+  senderId       String
+  recipientId    String?
+  channelId      String?
+  subject        String?
+  body           String      @db.Text
+  type           MessageType @default(DIRECT)
+  isRead         Boolean     @default(false)
+  parentMessageId String?
+  attachments    Json?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  // Relations
+  sender      User     @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   User?    @relation("recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  channel     Channel? @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  parentMessage Message? @relation("threadMessages", fields: [parentMessageId], references: [id], onDelete: Cascade)
+  replies     Message[] @relation("threadMessages")
+
+  @@index([senderId])
+  @@index([recipientId])
+  @@index([channelId])
+  @@index([isRead])
+  @@index([type])
+}
+
+model Channel {
+  id        String      @id @default(cuid())
+  name      String      @unique
+  type      ChannelType
+  members   String[]    @default([])
+  isActive  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  // Relations
+  messages Message[]
+
+  @@index([isActive])
+}
+
+model Template {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  type      TemplateType
+  subject   String?
+  body      String       @db.Text
+  variables Json?
+  isActive  Boolean      @default(true)
+  createdBy String
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  // Relations
+  creator User @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([type])
+  @@index([isActive])
+}
+
+// ============================================================================
+// M8: Reporting & Analytics
+// ============================================================================
+
+model Report {
+  id           String       @id @default(cuid())
+  name         String
+  type         String
+  generatedById String
+  parameters   Json?
+  outputFormat ReportFormat @default(PDF)
+  fileUrl      String?      @db.Text
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  // Relations
+  generatedBy User @relation(fields: [generatedById], references: [id], onDelete: Restrict)
+
+  @@index([generatedById])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model Dashboard {
+  id        String   @id @default(cuid())
+  name      String
+  ownerId   String
+  layout    Json?
+  widgets   Json?
+  isShared  Boolean  @default(false)
+  sharedWith String[] @default([])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
+  @@index([isShared])
+}
+
+model AuditLog {
+  id           String    @id @default(cuid())
+  userId       String
+  action       String
+  entityType   String
+  entityId     String
+  previousValue Json?
+  newValue     Json?
+  ipAddress    String?
+  userAgent    String?
+  timestamp    DateTime  @default(now())
+  createdAt    DateTime  @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([timestamp])
+}
+
+// ============================================================================
+// M9: Clubhouse & Amenities
+// ============================================================================
+
+model Amenity {
+  id             String      @id @default(cuid())
+  propertyId     String
+  name           String
+  type           AmenityType
+  description    String?     @db.Text
+  capacity       Int?
+  operatingHours Json?
+  pricing        Json?
+  isActive       Boolean     @default(true)
+  photos         String[]    @default([])
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  // Relations
+  property Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  bookings AmenityBooking[]
+
+  @@index([propertyId])
+  @@index([type])
+  @@index([isActive])
+}
+
+model AmenityBooking {
+  id              String   @id @default(cuid())
+  amenityId       String
+  userId          String
+  date            DateTime @db.Date
+  startTime       String
+  endTime         String
+  status          String   @default("CONFIRMED")
+  guestCount      Int?
+  specialRequests String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  amenity Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([amenityId])
+  @@index([userId])
+  @@index([date])
+}
+
+model ClubhouseMembership {
+  id             String           @id @default(cuid())
+  userId         String           @unique
+  membershipType MembershipType
+  startDate      DateTime
+  endDate        DateTime?
+  status         MembershipStatus @default(ACTIVE)
+  benefits       Json?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ============================================================================
+// M10: Compliance & Audit
+// ============================================================================
+
+model ComplianceRule {
+  id                   String   @id @default(cuid())
+  name                 String   @unique
+  category             String
+  description          String?
+  requirement          String   @db.Text
+  frequency            String?
+  applicableProperties String[] @default([])
+  isActive             Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  // Relations
+  checks ComplianceCheck[]
+
+  @@index([isActive])
+  @@index([category])
+}
+
+model ComplianceCheck {
+  id           String           @id @default(cuid())
+  ruleId       String
+  propertyId   String
+  checkDate    DateTime
+  performedById String
+  status       ComplianceStatus @default(FAIL)
+  findings     String?          @db.Text
+  evidence     Json?
+  remediation  String?          @db.Text
+  dueDate      DateTime?
+  resolvedDate DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  // Relations
+  rule      ComplianceRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  property  Property       @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  performedBy User         @relation(fields: [performedById], references: [id], onDelete: Restrict)
+
+  @@index([ruleId])
+  @@index([propertyId])
+  @@index([performedById])
+  @@index([status])
+}
+
+model PolicyDocument {
+  id           String    @id @default(cuid())
+  title        String
+  version      String
+  content      String    @db.Text
+  category     String
+  effectiveDate DateTime
+  expiryDate   DateTime?
+  approvedById String
+  status       String    @default("ACTIVE")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  // Relations
+  approvedBy User @relation(fields: [approvedById], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@index([category])
+  @@index([effectiveDate])
+}
+
+// ============================================================================
+// M11: Integration Hub
+// ============================================================================
+
+model IntegrationConfig {
+  id           String          @id @default(cuid())
+  name         String          @unique
+  type         IntegrationType
+  provider     String
+  endpoint     String?
+  credentials  Json?           // Should be encrypted at rest
+  isActive     Boolean         @default(true)
+  lastSyncAt   DateTime?
+  syncFrequency String?         // e.g., "0 * * * *" for hourly
+  createdBy    String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  // Relations
+  creator IntegrationLog[] @relation("config")
+  logs    IntegrationLog[]
+
+  @@index([type])
+  @@index([isActive])
+}
+
+model IntegrationLog {
+  id           String             @id @default(cuid())
+  configId     String
+  direction    IntegrationDirection
+  payload      Json?
+  responseCode Int?
+  responseBody Json?
+  status       IntegrationStatus  @default(FAILURE)
+  errorMessage String?
+  duration     Int?               // milliseconds
+  createdAt    DateTime           @default(now())
+
+  // Relations
+  config IntegrationConfig @relation(fields: [configId], references: [id], onDelete: Cascade)
+
+  @@index([configId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model WebhookEndpoint {
+  id            String   @id @default(cuid())
+  url           String   @unique
+  events        String[] @default([])
+  secret        String
+  isActive      Boolean  @default(true)
+  lastTriggeredAt DateTime?
+  failureCount  Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+// ============================================================================
+// M12: System Administration
+// ============================================================================
+
+model SystemConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  category  String
+  description String?
+  isSecret  Boolean  @default(false)
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  updatedByUser User @relation(fields: [updatedBy], references: [id], onDelete: Restrict)
+
+  @@index([category])
+  @@index([key])
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  permissions Json    // Array of permission strings
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  userRoles UserRole[]
+
+  @@index([isSystem])
+}
+
+model UserRole {
+  id      String   @id @default(cuid())
+  userId  String
+  roleId  String
+  scope   String   @default("GLOBAL") // GLOBAL, PROPERTY, DEPARTMENT
+  scopeId String?  // propertyId or departmentId
+  grantedBy String
+  createdAt DateTime @default(now())
+
+  // Relations
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  grantedByUser User @relation("grantedBy", fields: [grantedBy], references: [id], onDelete: Restrict)
+
+  @@unique([userId, roleId, scope, scopeId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+model FeatureFlag {
+  id                String   @id @default(cuid())
+  key               String   @unique
+  name              String
+  description       String?
+  isEnabled         Boolean  @default(false)
+  rolloutPercentage Int      @default(0) // 0-100
+  conditions        Json?    // Complex conditions for feature rollout
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([isEnabled])
 }
