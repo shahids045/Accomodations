@@ -112,12 +112,32 @@ export type PropertyUpdateInput = z.infer<typeof propertyUpdateSchema>;
 export const propertyFilterSchema = paginationSchema.extend({
   city: z.string().optional(),
   country: z.string().optional(),
-  minRating: z.number().min(0).max(5).optional(),
+  propertyType: z.enum(['HOTEL', 'APARTMENT', 'VILLA', 'RESORT', 'CLUBHOUSE']).optional(),
+  status: z.enum(['ACTIVE', 'MAINTENANCE', 'DECOMMISSIONED']).optional(),
   searchTerm: z.string().optional(),
   ownerId: idSchema.optional(),
+  minRating: z.number().min(0).max(5).optional(),
 });
 
 export type PropertyFilterInput = z.infer<typeof propertyFilterSchema>;
+
+export const propertyFullCreateSchema = z.object({
+  name: z.string().min(2).max(100),
+  description: z.string().max(VALIDATION.MAX_DESCRIPTION_LENGTH),
+  address: z.string().min(5),
+  city: z.string().min(2),
+  country: z.string().min(2),
+  latitude: z.number().optional(),
+  longitude: z.number().optional(),
+  propertyType: z.enum(['HOTEL', 'APARTMENT', 'VILLA', 'RESORT', 'CLUBHOUSE']),
+  managerId: idSchema.optional(),
+  images: z.array(z.string().url()).default([]),
+  amenities: z.array(z.string()).max(VALIDATION.MAX_AMENITIES).default([]),
+  contractDetails: z.record(z.unknown()).optional(),
+  complianceCertifications: z.record(z.unknown()).optional(),
+});
+
+export type PropertyFullCreateInput = z.infer<typeof propertyFullCreateSchema>;
 
 // ============================================================================
 // Room Schemas
@@ -126,7 +146,7 @@ export type PropertyFilterInput = z.infer<typeof propertyFilterSchema>;
 export const roomCreateSchema = z.object({
   propertyId: idSchema,
   name: z.string().min(2).max(100),
-  type: z.string().min(2),
+  type: z.enum(['SINGLE', 'DOUBLE', 'SUITE', 'DELUXE', 'STANDARD', 'PENTHOUSE']),
   price: z.number().positive(),
   capacity: z.number().int().positive(),
   amenities: z.array(z.string()).default([]),
@@ -137,7 +157,7 @@ export type RoomCreateInput = z.infer<typeof roomCreateSchema>;
 export const roomUpdateSchema = z.object({
   id: idSchema,
   name: z.string().min(2).max(100).optional(),
-  type: z.string().min(2).optional(),
+  type: z.enum(['SINGLE', 'DOUBLE', 'SUITE', 'DELUXE', 'STANDARD', 'PENTHOUSE']).optional(),
   price: z.number().positive().optional(),
   capacity: z.number().int().positive().optional(),
   available: z.boolean().optional(),
@@ -145,6 +165,73 @@ export const roomUpdateSchema = z.object({
 });
 
 export type RoomUpdateInput = z.infer<typeof roomUpdateSchema>;
+
+export const roomFilterSchema = paginationSchema.extend({
+  type: z.enum(['SINGLE', 'DOUBLE', 'SUITE', 'DELUXE', 'STANDARD', 'PENTHOUSE']).optional(),
+  minPrice: z.number().optional(),
+  maxPrice: z.number().optional(),
+  minCapacity: z.number().int().optional(),
+  available: z.boolean().optional(),
+});
+
+export type RoomFilterInput = z.infer<typeof roomFilterSchema>;
+
+export const inventoryUpdateSchema = z.object({
+  dates: z.array(z.coerce.date()),
+  isAvailable: z.boolean().optional(),
+  isBlocked: z.boolean().optional(),
+  blockReason: z.string().optional(),
+  price: z.number().positive().optional(),
+});
+
+export type InventoryUpdateInput = z.infer<typeof inventoryUpdateSchema>;
+
+// ============================================================================
+// Inspection Schemas
+// ============================================================================
+
+export const inspectionCreateSchema = z.object({
+  propertyId: idSchema,
+  inspectorId: idSchema,
+  inspectionDate: z.coerce.date(),
+  type: z.string().min(2),
+});
+
+export type InspectionCreateInput = z.infer<typeof inspectionCreateSchema>;
+
+export const inspectionCompleteSchema = z.object({
+  id: idSchema,
+  findings: z.record(z.unknown()).optional(),
+  overallRating: z.number().min(0).max(5).optional(),
+  photos: z.array(z.string().url()).optional(),
+});
+
+export type InspectionCompleteInput = z.infer<typeof inspectionCompleteSchema>;
+
+export const inspectionFilterSchema = paginationSchema.extend({
+  propertyId: idSchema.optional(),
+  inspectorId: idSchema.optional(),
+  status: z.enum(['PENDING', 'COMPLETED']).optional(),
+  type: z.string().optional(),
+  fromDate: z.coerce.date().optional(),
+  toDate: z.coerce.date().optional(),
+});
+
+export type InspectionFilterInput = z.infer<typeof inspectionFilterSchema>;
+
+// ============================================================================
+// Property Document Schemas
+// ============================================================================
+
+export const propertyDocumentUploadSchema = z.object({
+  propertyId: idSchema,
+  name: z.string().min(2).max(200),
+  type: z.string().min(2).max(50),
+  fileUrl: z.string().url(),
+  expiryDate: z.coerce.date().optional(),
+});
+
+export type PropertyDocumentUploadInput = z.infer<typeof propertyDocumentUploadSchema>;
 
 // ============================================================================
 // Booking Schemas
@@ -236,3 +323,70 @@ export const paymentUpdateSchema = z.object({
 });
 
 export type PaymentUpdateInput = z.infer<typeof paymentUpdateSchema>;
+
+// ============================================================================
+// Employee Profile Schemas
+// ============================================================================
+
+export const employeeProfileUpdateSchema = z.object({
+  department: z.string().min(1).optional(),
+  gradeLevel: z.string().min(1).optional(),
+  yearsOfService: z.number().int().nonnegative().optional(),
+  entitlementBalance: z.number().nonnegative().optional(),
+  entitlementUsed: z.number().nonnegative().optional(),
+});
+
+export type EmployeeProfileUpdateInput = z.infer<typeof employeeProfileUpdateSchema>;
+
+// ============================================================================
+// Guest Profile Schemas
+// ============================================================================
+
+export const guestProfileUpdateSchema = z.object({
+  preferences: z.record(z.unknown()).optional(),
+  dietaryRequirements: z.string().max(500).optional(),
+  accessibilityNeeds: z.string().max(500).optional(),
+});
+
+export type GuestProfileUpdateInput = z.infer<typeof guestProfileUpdateSchema>;
+
+// ============================================================================
+// Notification Schemas
+// ============================================================================
+
+export const notificationListSchema = paginationSchema.extend({
+  type: z.enum([
+    'BOOKING_CONFIRMATION',
+    'BOOKING_CANCELLATION',
+    'PAYMENT_RECEIVED',
+    'MAINTENANCE_UPDATE',
+    'SECURITY_ALERT',
+    'SYSTEM_ANNOUNCEMENT',
+    'TASK_ASSIGNMENT',
+    'REMINDER',
+    'OTHER',
+  ]).optional(),
+  isRead: z.boolean().optional(),
+});
+
+export type NotificationListInput = z.infer<typeof notificationListSchema>;
+
+export const notificationCreateSchema = z.object({
+  type: z.enum([
+    'BOOKING_CONFIRMATION',
+    'BOOKING_CANCELLATION',
+    'PAYMENT_RECEIVED',
+    'MAINTENANCE_UPDATE',
+    'SECURITY_ALERT',
+    'SYSTEM_ANNOUNCEMENT',
+    'TASK_ASSIGNMENT',
+    'REMINDER',
+    'OTHER',
+  ]),
+  title: z.string().min(1).max(200),
+  message: z.string().min(1).max(2000),
+  actionUrl: z.string().url().optional(),
+  metadata: z.record(z.unknown()).optional(),
+});
+
+export type NotificationCreateInput = z.infer<typeof notificationCreateSchema>;

@@ -1,17 +1,124 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --primary: #0066cc;
-  --secondary: #6b7280;
-  --success: #10b981;
-  --error: #ef4444;
-  --warning: #f59e0b;
-  --border: #e5e7eb;
-  --background: #ffffff;
-  --foreground: #1f2937;
+/* ============================================================================ */
+/* CSS Custom Properties - Design Tokens */
+/* ============================================================================ */
+
+/* Dark Theme (Default - OLED) */
+:root,
+[data-theme='dark'] {
+  /* Primary palette */
+  --color-primary: #0f172a;
+  --color-primary-light: #1e293b;
+  --color-primary-lighter: #334155;
+
+  /* Secondary palette */
+  --color-secondary: #1e293b;
+  --color-secondary-light: #334155;
+
+  /* CTA / Accent */
+  --color-cta: #22c55e;
+  --color-cta-hover: #16a34a;
+  --color-cta-dark: #15803d;
+
+  /* Background */
+  --color-bg: #020617;
+  --color-bg-secondary: #0f172a;
+  --color-bg-tertiary: #1e293b;
+
+  /* Text */
+  --color-text: #f8fafc;
+  --color-text-secondary: #cbd5e1;
+  --color-text-tertiary: #94a3b8;
+
+  /* Semantic colors */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #0ea5e9;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-glow: 0 0 10px rgba(34, 197, 94, 0.2);
+
+  /* Spacing scale */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2rem;
+  --spacing-2xl: 2.5rem;
+  --spacing-3xl: 3rem;
+
+  /* Transitions */
+  --transition-fast: 150ms ease-out;
+  --transition-base: 200ms ease-out;
+  --transition-slow: 300ms ease-out;
+
+  /* Breakpoints */
+  --breakpoint-sm: 375px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1440px;
 }
+
+/* Light Theme (Alternative) */
+[data-theme='light'] {
+  --color-primary: #1e3a8a;
+  --color-primary-light: #3b82f6;
+  --color-primary-lighter: #60a5fa;
+
+  --color-secondary: #3b82f6;
+  --color-secondary-light: #60a5fa;
+
+  --color-cta: #f97316;
+  --color-cta-hover: #ea580c;
+  --color-cta-dark: #c2410c;
+
+  --color-bg: #eff6ff;
+  --color-bg-secondary: #f8fafc;
+  --color-bg-tertiary: #e0f2fe;
+
+  --color-text: #1e40af;
+  --color-text-secondary: #1e40af;
+  --color-text-tertiary: #3b82f6;
+
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #0ea5e9;
+
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-glow: 0 0 10px rgba(249, 115, 22, 0.2);
+}
+
+/* ============================================================================ */
+/* Prefers Reduced Motion */
+/* ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================================ */
+/* Base Styles */
+/* ============================================================================ */
 
 * {
   margin: 0;
@@ -19,26 +126,73 @@
   box-sizing: border-box;
 }
 
-html,
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  line-height: 1.5;
+html {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  data-theme: 'dark';
 }
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.5;
+  font-weight: 400;
+  transition: background-color var(--transition-base), color var(--transition-base);
+}
+
+/* ============================================================================ */
+/* Focus Visible Styles (Keyboard Navigation) */
+/* ============================================================================ */
+
+*:focus-visible {
+  outline: 2px solid var(--color-cta);
+  outline-offset: 2px;
+}
+
+a:focus-visible {
+  border-radius: 0.375rem;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-cta);
+  outline-offset: 2px;
+}
+
+/* ============================================================================ */
+/* Link Styles */
+/* ============================================================================ */
 
 a {
-  color: var(--primary);
+  color: var(--color-cta);
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color var(--transition-base);
 }
 
-a:hover {
-  color: #0052a3;
+a:hover:not(:focus-visible) {
+  color: var(--color-cta-hover);
 }
 
-button {
-  font-family: inherit;
+/* ============================================================================ */
+/* Interactive Elements */
+/* ============================================================================ */
+
+button,
+[role='button'],
+input[type='checkbox'],
+input[type='radio'] {
   cursor: pointer;
+  font-family: inherit;
+}
+
+button:disabled,
+[role='button'][aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 input,
@@ -47,14 +201,66 @@ select {
   font-family: inherit;
 }
 
-.container {
-  margin: 0 auto;
-  padding: 0 1rem;
-  max-width: 1200px;
+/* ============================================================================ */
+/* Scrollbar Styling */
+/* ============================================================================ */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-@media (min-width: 640px) {
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-primary-lighter);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-text-tertiary);
+}
+
+/* Firefox */
+* {
+  scrollbar-color: var(--color-primary-lighter) transparent;
+  scrollbar-width: thin;
+}
+
+/* ============================================================================ */
+/* Container */
+/* ============================================================================ */
+
+.container {
+  margin: 0 auto;
+  padding: 0 var(--spacing-md);
+  max-width: 1440px;
+}
+
+@media (min-width: 768px) {
   .container {
-    padding: 0 1.5rem;
+    padding: 0 var(--spacing-lg);
   }
+}
+
+@media (min-width: 1024px) {
+  .container {
+    padding: 0 var(--spacing-xl);
+  }
+}
+
+/* ============================================================================ */
+/* Text Glow Effect (Pro Max Feature) */
+/* ============================================================================ */
+
+.text-glow {
+  text-shadow: 0 0 10px rgba(34, 197, 94, 0.3);
+}
+
+[data-theme='light'] .text-glow {
+  text-shadow: 0 0 10px rgba(249, 115, 22, 0.2);
 }

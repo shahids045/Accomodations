@@ -17,7 +17,7 @@ const badgeVariants = cva('inline-flex items-center rounded-full px-3 py-1 text-
   },
 });
 
-interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof badgeVariants> {}
 
 const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(({ className, variant, ...props }, ref) => (
   <span ref={ref} className={cn(badgeVariants({ variant }), className)} {...props} />
