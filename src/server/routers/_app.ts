@@ -9,6 +9,9 @@ import { maintenanceRouter } from './maintenance';
 import { securityRouter } from './security';
 import { messagingRouter } from './messaging';
 import { financialRouter } from './financial';
+import { reportingRouter } from './reporting';
+import { clubhouseRouter } from './clubhouse';
+import { complianceRouter } from './compliance';
 
 export const appRouter = router({
   property: propertyRouter,
@@ -21,6 +24,9 @@ export const appRouter = router({
   security: securityRouter,
   messaging: messagingRouter,
   financial: financialRouter,
+  reporting: reportingRouter,
+  clubhouse: clubhouseRouter,
+  compliance: complianceRouter,
 });
 
 export type AppRouter = typeof appRouter;

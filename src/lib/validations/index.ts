@@ -390,3 +390,92 @@ export const notificationCreateSchema = z.object({
 });
 
 export type NotificationCreateInput = z.infer<typeof notificationCreateSchema>;
+
+// ============================================================================
+// Clubhouse & Amenities Schemas
+// ============================================================================
+
+export const amenityCreateSchema = z.object({
+  propertyId: idSchema,
+  name: z.string().min(2).max(100),
+  type: z.enum([
+    'GYM',
+    'POOL',
+    'SPA',
+    'RESTAURANT',
+    'CONFERENCE_ROOM',
+    'LOUNGE',
+    'PARKING',
+    'LAUNDRY',
+  ]),
+  description: z.string().max(1000).optional(),
+  capacity: z.number().int().positive().optional(),
+  operatingHours: z
+    .object({
+      openTime: z.string().regex(/^\d{2}:\d{2}$/),
+      closeTime: z.string().regex(/^\d{2}:\d{2}$/),
+      closedDays: z.array(z.number().int().min(0).max(6)).optional(),
+    })
+    .optional(),
+  pricing: z
+    .object({
+      type: z.enum(['per_hour', 'per_session', 'included_in_membership']),
+      price: z.number().positive().optional(),
+      currency: z.string().length(3).optional(),
+      sessionDuration: z.number().positive().optional(),
+    })
+    .optional(),
+  photos: z.array(z.string().url()).optional(),
+});
+
+export type AmenityCreateInput = z.infer<typeof amenityCreateSchema>;
+
+export const amenityUpdateSchema = z.object({
+  id: idSchema,
+  name: z.string().min(2).max(100).optional(),
+  description: z.string().max(1000).optional(),
+  capacity: z.number().int().positive().optional(),
+  operatingHours: z
+    .object({
+      openTime: z.string().regex(/^\d{2}:\d{2}$/),
+      closeTime: z.string().regex(/^\d{2}:\d{2}$/),
+      closedDays: z.array(z.number().int().min(0).max(6)).optional(),
+    })
+    .optional(),
+  pricing: z
+    .object({
+      type: z.enum(['per_hour', 'per_session', 'included_in_membership']),
+      price: z.number().positive().optional(),
+      currency: z.string().length(3).optional(),
+      sessionDuration: z.number().positive().optional(),
+    })
+    .optional(),
+  photos: z.array(z.string().url()).optional(),
+  isActive: z.boolean().optional(),
+});
+
+export type AmenityUpdateInput = z.infer<typeof amenityUpdateSchema>;
+
+export const amenityBookingSchema = z.object({
+  amenityId: idSchema,
+  date: z.coerce.date(),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/),
+  guestCount: z.number().int().positive().default(1),
+  specialRequests: z.string().max(500).optional(),
+});
+
+export type AmenityBookingInput = z.infer<typeof amenityBookingSchema>;
+
+export const membershipCreateSchema = z.object({
+  membershipType: z.enum(['GOLD', 'SILVER', 'BRONZE', 'STANDARD']),
+  durationMonths: z.number().int().positive().default(12),
+});
+
+export type MembershipCreateInput = z.infer<typeof membershipCreateSchema>;
+
+export const membershipRenewSchema = z.object({
+  durationMonths: z.number().int().positive().default(12),
+});
+
+export type MembershipRenewInput = z.infer<typeof membershipRenewSchema>;
