@@ -5,6 +5,10 @@ import { reviewRouter } from './review';
 import { employeeRouter } from './employee';
 import { guestRouter } from './guest';
 import { notificationRouter } from './notification';
+import { maintenanceRouter } from './maintenance';
+import { securityRouter } from './security';
+import { messagingRouter } from './messaging';
+import { financialRouter } from './financial';
 
 export const appRouter = router({
   property: propertyRouter,
@@ -13,6 +17,10 @@ export const appRouter = router({
   employee: employeeRouter,
   guest: guestRouter,
   notification: notificationRouter,
+  maintenance: maintenanceRouter,
+  security: securityRouter,
+  messaging: messagingRouter,
+  financial: financialRouter,
 });
 
 export type AppRouter = typeof appRouter;
