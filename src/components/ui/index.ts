@@ -23,7 +23,7 @@ export type { SelectOption, SelectProps } from './select';
 export { default as Textarea } from './textarea';
 export type { TextareaProps } from './textarea';
 
-export { Tabs, TabPanel } from './tabs';
+export { Tabs, TabPanel, TabsList, TabsTrigger, TabsContent } from './tabs';
 export type { TabItem, TabsProps } from './tabs';
 
 export { default as Avatar } from './avatar';
@@ -55,3 +55,11 @@ export type { EmptyStateProps } from './empty-state';
 
 export { default as StatusBadge } from './status-badge';
 export type { BookingStatus, PropertyStatus, ApprovalStatus } from './status-badge';
+
+export { default as Slider } from './slider';
+export type { SliderProps } from './slider';
+
+export { default as Switch } from './switch';
+export type { SwitchProps } from './switch';
+
+export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell } from './table';
